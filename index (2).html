@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TRADING BLUEPRINT</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #000; color: #fff; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        
+        /* Custom Animations */
+        @keyframes grid-drift {
+          0% { transform: translate(0, 0); }
+          100% { transform: translate(-30px, -30px); }
+        }
+        .animate-grid-drift {
+          animation: grid-drift 20s linear infinite;
+        }
+
+        @keyframes pulse-slow {
+          0%, 100% { opacity: 0.5; transform: translate(-50%, -50%) scale(1); }
+          50% { opacity: 0.3; transform: translate(-50%, -50%) scale(1.1); }
+        }
+        .animate-pulse-slow {
+          animation: pulse-slow 8s ease-in-out infinite;
+        }
+
+        @keyframes progress-bar {
+          0% { transform: translateX(-100%); }
+          50% { transform: translateX(0); }
+          100% { transform: translateX(100%); }
+        }
+        .animate-progress-bar {
+          animation: progress-bar 2s ease-in-out infinite;
+        }
+        
+        @keyframes gradient-y {
+          0%, 100% { background-position: 0% 50%; }
+          50% { background-position: 100% 50%; }
+        }
+        .animate-gradient-y {
+          background-size: 200% 200%;
+          animation: gradient-y 6s ease infinite;
+        }
+
+        @keyframes particle-float {
+          0% { transform: translateY(0); opacity: 0; }
+          20% { opacity: 1; }
+          100% { transform: translateY(-100px); opacity: 0; }
+        }
+        .animate-particle-float {
+          animation-name: particle-float;
+          animation-timing-function: ease-in-out;
+          animation-iteration-count: infinite;
+        }
+        
+        ::selection {
+            background-color: rgba(255, 255, 255, 0.99);
+            color: #000;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- Configuration ---
+        const CHECKOUT_URL = "https://whop.com/dt100/trading-blueprint-54/";
+
+        // --- Icons (Implemented as inline SVG components) ---
+        const Layers = ({ size = 24, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m12.83 2.44 9.8 5.5a.5.5 0 0 1 .14.74l-9.8 8.4a.5.5 0 0 1-.74-.14l-9.8-8.4a.5.5 0 0 1 .14-.74l9.8-5.5a.5.5 0 0 1 .46.18z"/><path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1"/></svg>
+        );
+        const MonitorPlay = ({ size = 24, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m10 7 5 3-5 3z"/><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M12 17v4"/><path d="M8 21h8"/></svg>
+        );
+        const Brain = ({ size = 24, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z"/></svg>
+        );
+        const BarChart2 = ({ size = 24, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg>
+        );
+        const FileText = ({ size = 24, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>
+        );
+        const CheckCircle2 = ({ size = 24, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        );
+        const Menu = ({ size = 24, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+        );
+        const X = ({ size = 24, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        );
+        const ArrowRight = ({ size = 24, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        );
+        const Zap = ({ size = 24, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        );
+        const Quote = ({ size = 24, className }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/></svg>
+        );
+
+        // --- Hooks & Components ---
+
+        const SpotlightCard = ({ children, className = "", spotlightColor = "rgba(255, 255, 255, 0.15)" }) => {
+          const divRef = useRef(null);
+          const [position, setPosition] = useState({ x: 0, y: 0 });
+          const [opacity, setOpacity] = useState(0);
+
+          const handleMouseMove = (e) => {
+            if (!divRef.current) return;
+            const rect = divRef.current.getBoundingClientRect();
+            setPosition({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+          };
+
+          const handleMouseEnter = () => {
+            setOpacity(1);
+          };
+
+          const handleMouseLeave = () => {
+            setOpacity(0);
+          };
+
+          return (
+            <div
+              ref={divRef}
+              onMouseMove={handleMouseMove}
+              onMouseEnter={handleMouseEnter}
+              onMouseLeave={handleMouseLeave}
+              className={`relative overflow-hidden rounded-xl border border-white/10 bg-[#0a0a0a] ${className}`}
+            >
+              <div
+                className="pointer-events-none absolute -inset-px opacity-0 transition duration-300"
+                style={{
+                  opacity,
+                  background: `radial-gradient(600px circle at ${position.x}px ${position.y}px, ${spotlightColor}, transparent 40%)`,
+                }}
+              />
+              <div className="relative h-full">{children}</div>
+            </div>
+          );
+        };
+
+        const FadeIn = ({ children, delay = 0, className = "" }) => {
+          const [isVisible, setIsVisible] = useState(false);
+          const domRef = useRef(null);
+
+          useEffect(() => {
+            const observer = new IntersectionObserver(entries => {
+              entries.forEach(entry => setIsVisible(entry.isIntersecting));
+            }, { threshold: 0.1 });
+            
+            const currentElement = domRef.current;
+            if (currentElement) observer.observe(currentElement);
+            
+            return () => {
+              if (currentElement) observer.unobserve(currentElement);
+            };
+          }, []);
+
+          return (
+            <div
+              ref={domRef}
+              className={`transition-all duration-1000 cubic-bezier(0.2, 0.8, 0.2, 1) transform ${
+                isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'
+              } ${className}`}
+              style={{ transitionDelay: `${delay}ms` }}
+            >
+              {children}
+            </div>
+          );
+        };
+
+        const GridBackground = () => (
+          <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
+            <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff03_1px,transparent_1px),linear-gradient(to_bottom,#ffffff03_1px,transparent_1px)] bg-[size:60px_60px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] animate-grid-drift"></div>
+          </div>
+        );
+
+        const FloatingParticles = ({ count = 20 }) => {
+          const [particles, setParticles] = useState([]);
+
+          useEffect(() => {
+            const newParticles = Array.from({ length: count }).map((_, i) => ({
+              id: i,
+              left: Math.random() * 100,
+              top: Math.random() * 100,
+              size: Math.random() * 3 + 1,
+              duration: Math.random() * 15 + 10,
+              delay: Math.random() * 5,
+              opacity: Math.random() * 0.4 + 0.1
+            }));
+            setParticles(newParticles);
+          }, [count]);
+
+          return (
+            <div className="absolute inset-0 pointer-events-none overflow-hidden">
+              {particles.map((p) => (
+                <div
+                  key={p.id}
+                  className="absolute bg-white rounded-full animate-particle-float"
+                  style={{
+                    left: `${p.left}%`,
+                    top: `${p.top}%`,
+                    width: `${p.size}px`,
+                    height: `${p.size}px`,
+                    opacity: p.opacity,
+                    animationDuration: `${p.duration}s`,
+                    animationDelay: `-${p.delay}s`, 
+                  }}
+                />
+              ))}
+            </div>
+          );
+        };
+
+        const Navbar = () => {
+          const [scrolled, setScrolled] = useState(false);
+          const [isOpen, setIsOpen] = useState(false);
+
+          useEffect(() => {
+            const handleScroll = () => setScrolled(window.scrollY > 20);
+            window.addEventListener('scroll', handleScroll);
+            return () => window.removeEventListener('scroll', handleScroll);
+          }, []);
+
+          return (
+            <nav className={`fixed w-full z-50 transition-all duration-500 border-b ${scrolled ? 'bg-black/80 backdrop-blur-xl border-white/5' : 'bg-transparent border-transparent'}`}>
+              <div className="max-w-7xl mx-auto px-6 h-20 relative flex items-center justify-between">
+                
+                <div className="hidden md:block w-1/3">
+                     <a href="#offer" className="text-xs font-medium text-gray-400 hover:text-white transition-all uppercase tracking-widest hover:tracking-[0.2em] duration-300 mr-8">Protocol</a>
+                     <a href="#pricing" className="text-xs font-medium text-gray-400 hover:text-white transition-all uppercase tracking-widest hover:tracking-[0.2em] duration-300">Access</a>
+                </div>
+
+                <div className="absolute left-1/2 transform -translate-x-1/2 flex items-center justify-center">
+                  <span className="text-white font-bold tracking-tight text-lg hover:text-gray-200 transition-colors cursor-pointer uppercase z-50">TRADING BLUEPRINT</span>
+                </div>
+
+                <div className="hidden md:flex w-1/3 justify-end items-center gap-8">
+                   <a href={CHECKOUT_URL} target="_blank" rel="noopener noreferrer" className="px-6 py-2 bg-white text-black text-xs font-bold uppercase tracking-wider rounded hover:bg-gray-200 transition-all duration-300">
+                    Client Login
+                  </a>
+                </div>
+
+                <button onClick={() => setIsOpen(!isOpen)} className="md:hidden text-white ml-auto relative z-50">
+                  {isOpen ? <X size={24} /> : <Menu size={24} />}
+                </button>
+              </div>
+              
+               {isOpen && (
+                <div className="absolute top-0 left-0 w-full h-screen bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center space-y-8 z-40 md:hidden animate-in fade-in slide-in-from-top-10 duration-300">
+                   <a href="#offer" onClick={() => setIsOpen(false)} className="text-xl font-medium text-white uppercase tracking-widest">Protocol</a>
+                   <a href="#pricing" onClick={() => setIsOpen(false)} className="text-xl font-medium text-white uppercase tracking-widest">Access</a>
+                   <a href={CHECKOUT_URL} target="_blank" rel="noopener noreferrer" className="text-xl font-medium text-white uppercase tracking-widest bg-white/10 px-6 py-2 rounded">Client Login</a>
+                </div>
+              )}
+            </nav>
+          );
+        };
+
+        const Hero = () => {
+          return (
+            <div className="relative min-h-[90vh] flex flex-col justify-center bg-black overflow-hidden pt-20">
+              <GridBackground />
+              <FloatingParticles count={25} />
+              
+              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-white/[0.03] rounded-full blur-[120px] pointer-events-none animate-pulse-slow"></div>
+
+              <div className="relative z-10 max-w-6xl mx-auto px-6 text-center">
+                
+                <div className="h-10"></div> 
+
+                <FadeIn delay={200}>
+                  <h1 className="text-5xl md:text-7xl font-medium text-white mb-8 tracking-tighter leading-[1.1] drop-shadow-2xl">
+                    Learn My <span className="text-transparent bg-clip-text bg-gradient-to-b from-white via-gray-300 to-gray-700 animate-gradient-y">Strategy</span> <br />
+                    & Build a <span className="text-transparent bg-clip-text bg-gradient-to-b from-white via-gray-300 to-gray-700 animate-gradient-y">Winning Psychology.</span>
+                  </h1>
+                </FadeIn>
+
+                <FadeIn delay={300}>
+                  <p className="text-lg text-gray-500 mb-12 max-w-xl mx-auto leading-relaxed font-light">
+                    We remove the noise. Access a purely mechanical infrastructure: 
+                    Live Execution, Strategy, Psychology, and Data.
+                  </p>
+                </FadeIn>
+
+                <FadeIn delay={400}>
+                  <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <a href={CHECKOUT_URL} target="_blank" rel="noopener noreferrer" className="group relative w-full sm:w-auto px-10 py-4 bg-white hover:bg-gray-100 text-black text-xs font-bold uppercase tracking-widest rounded transition-all flex items-center justify-center gap-3 overflow-hidden shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:shadow-[0_0_30px_rgba(255,255,255,0.3)]">
+                      <span className="relative z-10 flex items-center gap-2">Get Access <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform"/></span>
+                      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/50 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700"></div>
+                    </a>
+                  </div>
+                </FadeIn>
+              </div>
+            </div>
+          );
+        };
+
+        const AboutSection = () => (
+          <section className="py-24 bg-black relative overflow-hidden">
+             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-white/[0.02] rounded-full blur-[100px] pointer-events-none"></div>
+             <div className="max-w-3xl mx-auto px-6 text-center relative z-10">
+                <FadeIn>
+                   <Quote size={32} className="text-white/20 mx-auto mb-6" />
+                   <p className="text-xl md:text-2xl text-white font-light leading-relaxed mb-8">
+                     "Trading is more than just learning a strategy. The markets are a <span className="text-white font-medium">reflection of yourself</span>. To master the charts, you must first master your mind. We don't just build strategies, we build traders."
+                   </p>
+                   <div className="flex items-center justify-center gap-4">
+                      <div className="h-px w-12 bg-white/20"></div>
+                      <span className="text-sm font-mono text-gray-500 uppercase tracking-widest">Philosophy</span>
+                      <div className="h-px w-12 bg-white/20"></div>
+                   </div>
+                </FadeIn>
+             </div>
+          </section>
+        );
+
+        const OfferCard = ({ title, description, icon: Icon, items, delay = 0, featured = false }) => (
+          <FadeIn delay={delay} className="h-full">
+            <SpotlightCard className={`h-full ${featured ? 'bg-gradient-to-b from-white/[0.08] to-black' : ''}`}>
+              <div className="p-8 h-full flex flex-col">
+                <div className="flex items-start justify-between mb-8">
+                  <div className={`p-3 rounded border transition-all duration-300 ${featured ? 'bg-white text-black border-white shadow-[0_0_15px_white]' : 'bg-white/5 text-gray-300 border-white/10 group-hover:border-white/30'}`}>
+                    <Icon size={20} strokeWidth={1.5} />
+                  </div>
+                  {featured && <div className="flex gap-1 items-center">
+                    <Zap size={12} className="text-white fill-white animate-pulse" />
+                    <span className="text-[10px] font-mono uppercase tracking-widest text-white/70">Live</span>
+                  </div>}
+                </div>
+
+                <h3 className="text-lg font-medium text-white mb-3 tracking-wide">{title}</h3>
+
+                <p className="text-gray-500 text-sm leading-relaxed mb-8 min-h-[40px] font-light">
+                  {description}
+                </p>
+
+                <ul className="space-y-3 border-t border-white/5 pt-6 mt-auto">
+                  {items.map((item, i) => (
+                    <li key={i} className="flex items-start gap-3 text-sm text-gray-400 group/item hover:text-white transition-colors">
+                      <CheckCircle2 size={14} className="mt-0.5 text-gray-600 group-hover/item:text-white transition-colors" />
+                      <span className="font-light">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </SpotlightCard>
+          </FadeIn>
+        );
+
+        const OfferSection = () => {
+          const offers = [
+            {
+              title: "Live Trading Streams",
+              description: "Daily live execution. See how a professional navigates the market in real-time. No hindsight.",
+              icon: MonitorPlay,
+              items: ["Pre-Market Preparation", "Live Trade Management", "Real-Time Risk Control", "Q&A During Session"]
+            },
+            {
+              title: "The Strategy Blueprint",
+              description: "A complete mechanical rule-set. Remove ambiguity from your entries and exits.",
+              icon: Layers,
+              items: ["Entry Criteria Checklist", "Invalidation Rules", "Take-Profit Framework", "Fixed Setup Parameters"]
+            },
+            {
+              title: "Psychology Infrastructure",
+              description: "Build the mind of a professional operator. Eliminate tilt and FOMO.",
+              icon: Brain,
+              items: ["Emotional Regulation Tools", "Mindset Routines", "Discipline Frameworks", "Handling Drawdowns"]
+            },
+            {
+              title: "Professional Journaling",
+              description: "Data is your edge. Use our proprietary templates to track your expectancy.",
+              icon: BarChart2,
+              items: ["Notion Trading Journal"]
+            },
+            {
+              title: "Chart-Based Recaps",
+              description: "Deep dive analysis of setups. Detailed high-res charts and written logic breakdowns.",
+              icon: FileText,
+              items: ["Annotated High-Res Charts", "Written Logic Explanations", "Static Case Studies", "Mistake Database"]
+            }
+          ];
+
+          return (
+            <section id="offer" className="py-32 bg-black relative border-t border-white/5">
+              <FloatingParticles count={15} />
+
+              <div className="max-w-7xl mx-auto px-6 relative z-10">
+                <div className="flex flex-col md:flex-row justify-between items-end mb-20 gap-8">
+                  <FadeIn>
+                    <h2 className="text-3xl md:text-4xl font-medium text-white mb-4">The Infrastructure</h2>
+                    <p className="text-gray-500 max-w-md font-light">
+                      Everything you need to professionalize your workflow. 
+                      No signals, just systems.
+                    </p>
+                  </FadeIn>
+                  
+                  <FadeIn delay={100} className="hidden md:block">
+                     <div className="flex gap-2">
+                        <div className="h-1 w-12 bg-white rounded-full"></div>
+                        <div className="h-1 w-2 bg-gray-800 rounded-full"></div>
+                        <div className="h-1 w-2 bg-gray-800 rounded-full"></div>
+                     </div>
+                  </FadeIn>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <OfferCard {...offers[0]} delay={0} featured={true} />
+                  <OfferCard {...offers[1]} delay={100} />
+                  <OfferCard {...offers[2]} delay={200} />
+                  
+                  <div className="lg:col-start-1 lg:col-span-1">
+                     <OfferCard {...offers[3]} delay={300} />
+                  </div>
+                  <div className="lg:col-span-1">
+                     <OfferCard {...offers[4]} delay={400} />
+                  </div>
+                  
+                  <FadeIn delay={500} className="h-full">
+                    <SpotlightCard className="h-full flex items-center justify-center p-8">
+                       <div className="text-center">
+                          <div className="text-5xl font-bold text-white mb-2 tracking-tighter">100%</div>
+                          <div className="text-xs text-gray-500 uppercase tracking-widest mb-6">Transparency</div>
+                          <div className="w-16 h-1 bg-white/20 mx-auto rounded-full overflow-hidden">
+                            <div className="w-full h-full bg-white animate-progress-bar"></div>
+                          </div>
+                       </div>
+                    </SpotlightCard>
+                  </FadeIn>
+                </div>
+              </div>
+            </section>
+          );
+        };
+
+        const Pricing = () => {
+            const pricingFeatures = [
+                'Daily Live Trading Streams',
+                'Complete Strategy Blueprint',
+                'Psychology Modules & Tools',
+                'Professional Data Journaling',
+                'Chart-Based Trade Recaps',
+                'Community Access'
+            ];
+
+            return (
+            <section id="pricing" className="py-32 bg-black relative border-t border-white/5 overflow-hidden">
+                <div className="absolute bottom-0 right-0 w-[600px] h-[600px] bg-white/[0.02] rounded-full blur-[100px] pointer-events-none animate-pulse-slow"></div>
+
+                <div className="max-w-7xl mx-auto px-6 relative z-10">
+                    <FadeIn>
+                       <div className="text-center mb-16">
+                          <h2 className="text-4xl font-medium text-white mb-4">Choose Your Path</h2>
+                          <p className="text-gray-500">Same full access. Flexible commitment.</p>
+                       </div>
+                    </FadeIn>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+                        
+                        <FadeIn delay={100}>
+                          <SpotlightCard className="h-full group">
+                            <div className="p-10 h-full flex flex-col items-center text-center">
+                                <div className="mb-6">
+                                    <span className="bg-white/5 border border-white/10 text-gray-300 text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full">Monthly Access</span>
+                                </div>
+                                <h2 className="text-5xl font-medium text-white mb-2 tracking-tighter">$79<span className="text-xl text-gray-500 font-normal">/mo</span></h2>
+                                <p className="text-gray-500 mb-8 font-light text-sm">
+                                    Full access to the ecosystem. Cancel anytime.
+                                </p>
+                                
+                                <div className="w-full border-t border-white/5 py-6 mb-6 space-y-3">
+                                   {pricingFeatures.map(item => (
+                                      <div key={item} className="flex items-center justify-center gap-2 text-sm text-gray-400">
+                                         <CheckCircle2 size={14} className="text-gray-600" /> {item}
+                                      </div>
+                                   ))}
+                                </div>
+
+                                <a href={CHECKOUT_URL} target="_blank" rel="noopener noreferrer" className="mt-auto w-full py-4 bg-transparent border border-white/20 hover:border-white text-white text-sm font-bold uppercase tracking-widest rounded-xl transition-all hover:bg-white hover:text-black flex items-center justify-center">
+                                    Start Monthly
+                                </a>
+                            </div>
+                          </SpotlightCard>
+                        </FadeIn>
+
+                        <FadeIn delay={200}>
+                          <SpotlightCard className="h-full bg-gradient-to-b from-white/[0.05] to-black border-white/20">
+                            <div className="p-10 h-full flex flex-col items-center text-center relative overflow-hidden">
+                                <div className="absolute top-0 right-0 w-full h-1 bg-gradient-to-r from-transparent via-white/50 to-transparent opacity-50"></div>
+
+                                <div className="mb-6">
+                                    <span className="bg-white text-black text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full shadow-[0_0_15px_white]">Best Value</span>
+                                </div>
+                                <h2 className="text-5xl font-medium text-white mb-2 tracking-tighter">$800</h2>
+                                <p className="text-gray-500 mb-8 font-light text-sm">
+                                    One-time payment. Own the blueprint forever.
+                                </p>
+
+                                <div className="w-full border-t border-white/5 py-6 mb-6 space-y-3">
+                                   {pricingFeatures.map(item => (
+                                      <div key={item} className="flex items-center justify-center gap-2 text-sm text-white">
+                                         <CheckCircle2 size={14} className="text-white" /> {item}
+                                      </div>
+                                   ))}
+                                </div>
+
+                                <a href={CHECKOUT_URL} target="_blank" rel="noopener noreferrer" className="mt-auto w-full py-4 bg-white hover:bg-gray-100 text-black text-sm font-bold uppercase tracking-widest rounded-xl transition-all shadow-[0_0_20px_rgba(255,255,255,0.2)] hover:shadow-[0_0_30px_rgba(255,255,255,0.4)] transform hover:scale-[1.02] flex items-center justify-center">
+                                    Get Lifetime Access
+                                </a>
+                            </div>
+                          </SpotlightCard>
+                        </FadeIn>
+
+                    </div>
+                    
+                    <FadeIn delay={300}>
+                      <div className="mt-12 flex items-center justify-center gap-6 text-gray-600">
+                           <div className="flex items-center gap-2">
+                              <CheckCircle2 size={14} className="text-white/50" />
+                              <span className="text-xs text-gray-500">Secure Stripe Payment</span>
+                           </div>
+                           <div className="flex items-center gap-2">
+                              <CheckCircle2 size={14} className="text-white/50" />
+                              <span className="text-xs text-gray-500">Instant Activation</span>
+                           </div>
+                      </div>
+                    </FadeIn>
+                </div>
+            </section>
+        )};
+
+        const Footer = () => (
+            <footer className="bg-black border-t border-white/5 py-12 relative z-10">
+                <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-6">
+                    <div className="text-center md:text-left">
+                        <p className="text-white font-bold tracking-tight text-sm">TRADING BLUEPRINT</p>
+                        <p className="text-[10px] text-gray-600 mt-2 font-mono uppercase tracking-wider">© 2026 All Rights Reserved.</p>
+                    </div>
+                    <div className="flex gap-8">
+                        <a href="#" className="text-[10px] text-gray-500 hover:text-white transition-colors uppercase tracking-widest">Terms</a>
+                        <a href="#" className="text-[10px] text-gray-500 hover:text-white transition-colors uppercase tracking-widest">Privacy</a>
+                        <a href="#" className="text-[10px] text-gray-500 hover:text-white transition-colors uppercase tracking-widest">Contact</a>
+                    </div>
+                </div>
+            </footer>
+        );
+
+        function App() {
+          return (
+            <div>
+              <Navbar />
+              <Hero />
+              <AboutSection />
+              <OfferSection />
+              <Pricing />
+              <Footer />
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
